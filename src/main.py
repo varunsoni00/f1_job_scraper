@@ -111,7 +111,7 @@ for team, link in f1_teams_job_portal.items():
 
     # The williams f1 page also requires user-agent headers to establish the connection correctly
     # Without which the connection reports in 403 error
-    elif team in ["Williams"]:
+    elif team in ["Williams", "Mclaren"]:
         response = requests.get(link, headers={"User-Agent": "Mozilla/5.0"}, verify=False)
 
     else:
@@ -132,7 +132,11 @@ for team, link in f1_teams_job_portal.items():
         
         # We will take this html code and pass it to the respective scrapper to extract the job information
         # This scrapper will return 2 things the columns for the current team along with list of information
-        df_headers, current_team_openings = scrapper_functions[team](html_code)
+        try:
+            df_headers, current_team_openings = scrapper_functions[team](html_code)
+        except:
+            print("Error in extracting the job information for the team:", team)
+            continue
 
         # Once we have the information headers and information for the current team we will create its df
         # And append the df into the f1_jobs list
