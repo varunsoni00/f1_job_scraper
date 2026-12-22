@@ -28,14 +28,14 @@ excel.ExcelFormatter.header_style = None
 teams = {"Mclaren": ["Lando Norris", "Oscar Piastri"],
          "Ferrari": ["Lewis Hamilton", "Charles Leclerc"],
          "Mercedes": ["George Russel", "Kimi Antonelli"],
-         "Red Bull Racing": ["Max Verstrappen", "Yuki Tsunoda"],
+         "Red Bull Racing": ["Max Verstrappen", "Isack Hadjar"],
          "Williams": ["Carlos Sainz", "Alex Albon"],
          "Aston Martin": ["Fernando Alsonso", "Lance Stroll"],
-         "Kick Sauber": ["Nico Hulkenberg", "Gabriel Bortoleto"],
-         "Racing Bulls": ["Isack Hadjar", "Liam Lawson"],
-         "Hass": ["Esteban Ocon", "Oliver Bearman"],
+         "Audi": ["Nico Hulkenberg", "Gabriel Bortoleto"],
+         "Racing Bulls": ["Arvid Linblad", "Liam Lawson"],
+         "Hass": ["Rafeal Camara", "Oliver Bearman"],
          "Alpine": ["Pierre Gasly", "Franco Colapinto"],
-         "Cadillac": []}
+         "Cadillac": ["Sergio Perez", "Valtteri Bottas"]}
 
 # Defining the link to all the teams career pages
 f1_teams_job_portal = {"Mclaren": "https://racingcareers.mclaren.com/jobs?q=&options=&page=1",
