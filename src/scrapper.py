@@ -214,21 +214,19 @@ def mercedes(html):
     # The unordered list has list items and the count of total list items mins 2 will be the total job pages
     # Minus 2 because the list items also has the front and the back navigation buttons at the start and end
 
-    # Going to the job_paginator html coden the page and getting all the list items
-    job_pages_list = source_page_html.find_all("li", attrs={"class": re.compile(
-        "pagination_pagination__item.*")})
+    # Going to the job_paginator html code the page and getting all the list items
+    job_pages_list = source_page_html.find_all("a", attrs={"data-page": re.compile("\d+")})
 
-    # So all the job links have a common text in pre i.e. https://www.mercedesamgf1.com/"
+    # So all the job links have a common text in pre i.e. https://www.mercedesamgf1.com/careers/vacancies?page="
     # We will add this to the pre of each extracted link to complete the url
     # Creating a dictionary that will store all the job link pages
     job_pages_link = dict()
 
     # Iterating through all the list items and extracting the job pages link
     # We will ignore the first and the last list item as they are page navigators
-    for page in range(1, len(job_pages_list)-1):
-        page_number = job_pages_list[page].find_all("a")[0]["data-page"]
-        job_pages_link["Page_" + page_number] = "https://www.mercedesamgf1.com" + job_pages_list[page].find_all("a")[0][
-            "href"]
+    for page in job_pages_list:
+        page_number = page.text.strip()
+        job_pages_link["Page_" + page_number] = "https://www.mercedesamgf1.com/careers/vacancies?page=" + page_number
 
 
     # Creating a list to store each job information
@@ -248,7 +246,7 @@ def mercedes(html):
         soup = BeautifulSoup(response.text, "html.parser")
 
         # So reaching the table which has all the required job information
-        jobs_table = soup.find_all("table", attrs={"class": re.compile(".*vacancylist.*")})
+        jobs_table = soup.find_all("table", attrs={"class": re.compile(".*vacancies.*")})
 
         # Inside the vacancy table all the table rows will have the jobs details
         # So we will iterate through each table row and extract that respective job information
@@ -261,35 +259,33 @@ def mercedes(html):
             current_job_information = list()
 
             # Each row will hav 3 td's i.e. 3 table data values, each of them includes the following things
-            # First: Job title, job link, job id
+            # First: Title, Job-id, link
             # Second: Department
             # Third: Deadline
             row_data = row.find_all("td")
 
-            # Extracting information from the 1st row data
-            # It has 6 div, which will consist of 3 required information title, id and link
-            job_details = row_data[0].find_all("div")
-
             # Extracting the job title
-            job_title = job_details[1].text
-
-            # Extracting the job id
-            job_id = job_details[4].text.split(":")[1].strip()
+            job_title = row_data[0].find_all("div", attrs={"class": re.compile(r".*vacancies__title.*")})[
+                0].text.strip()
 
             # Extracting the job link
-            job_link = job_details[5].find_all("a")[0]["href"]
-            # Adding the complete link to the job link
-            job_link = "https://www.mercedesamgf1.com" + job_link
+            job_link_div = row_data[0].find_all("div", attrs={"class": re.compile(r".*vacancies__action.*")})[0]
+            job_link = job_link_div.find_all("a")[0]["href"]
+            job_link = "https://www.mercedesamgf1.com/" + job_link
 
-            # Extracting information from the 2nd row data
-            # It has 2 div, which will consist of department information
-            job_department = row_data[1].find_all("div")[1].text
+            # Extracting the job id from the link itself (much easier than extracting it from the attribute)
+            job_id = int(job_link.split("/")[-1].strip())
 
-            # Extracting information from the 3rd row data
-            # It has 1 span, which will consist of deadline
-            # This will always be blank as this is updated on the website using javascript in realtime
-            # So for beautiful soup's html code that information will always be blank
-            job_deadline = row_data[2].find_all("span")[0].text
+            # Extracting the department
+            job_department = row_data[1].find_all("div", attrs={"class": re.compile(r".*vacancies__department.*")})[0].text.strip()
+
+            # Extracting the job deadline
+            # We have to do a try except because deadline is invoked dynamically on the page via java script
+            # So it's possible that html does not have the date value
+            try:
+                job_deadline = row_data[2].find_all("span", attrs={"class": re.compile(r".*datetime.*")})[0].text.strip()
+            except:
+                job_deadline = "-"
 
             # Adding all the information in the current job information list
             current_job_information.append(job_title)
