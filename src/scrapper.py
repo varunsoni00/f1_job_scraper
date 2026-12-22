@@ -9,73 +9,118 @@ from bs4 import BeautifulSoup
 # Creating the scrapping functions for all the teams
 # Scrapper for mclaren
 def mclaren(html):
+    # Storing the html page for the mclaren source page
+    source_page_html = BeautifulSoup(html, "html.parser")
+
+    # All the jobs for the mclaren team cannot be viewed on a single page
+    # It is a static website with multiple job pages
+    # So first from the source page we will find out how many job pages are there and store their links
+    # Then we will iterate through each page link and get all the jobs
+
+    # First on the source page we will reach the job paginator in the html code which has an unordered list
+    pagination_navigation = source_page_html.find_all("ul", attrs={"aria-label": "Pagination Navigation"})
+
+    # The unordered list had multiple list items, but the valid pages have a common attribute
+    # "ariab-label": "Go to page <number>" we will use this to get the count of pages
+
+    # Going to the paginator in the html code and get the count of pages
+    job_pages_list = pagination_navigation[0].find_all("a", attrs={"aria-label": re.compile("Go to page \d+")})
+
+
+    # So all the job links have a common text in pre i.e. https://racingcareers.mclaren.com/jobs?q=&options=&page="
+    # We will add this to the pre of each extracted link to complete the url
+    # Creating a dictionary that will store all the job link pages
+    job_pages_link = dict()
+
+    # Iterating through all the list items and extracting the job pages link
+    for page in job_pages_list:
+        page_number = page.text.strip()
+        job_pages_link["Page_" + page_number] = "https://racingcareers.mclaren.com/jobs?q=&options=&page=" + page_number
+
     # Creating a list to store each job information
     # This will be a nested list
     # Where the multiple list inside the main list will represent information pertaining to each job role
     information = list()
-    
-    # The headers for the mclearn team will  be fixed i.e. [Job Title, Work Model, Location, Department, Link]
+
+    # The headers for the mclearn team will  be fixed i.e. [Job Title, Location, Salary, Job-Type, Experience Level, Team, Reference-ID, Expiry Date, Job-ID, Link]
     # We will pass this directly in the return statement since its fixed and known to us
-    
-    # Storing the html code of for the current team
-    soup = BeautifulSoup(html, "html.parser")
-    
-    # All the jobs for the mclaren team can be viewed on a single page
-    # It is a static website
-    # So reaching the table which has all the required job information
-    jobs_table = soup.find_all("div", attrs={"data-testid": "offer-list-table-desktop-display"})
-    
-    # Next this table will have multiple table rows which will be nothing but our job information
-    # So we will iterate through all the tr in jobs_table and then extract the information from them
-    job_rows = jobs_table[0].find_all("tr")
-    
-    # Now we will iterate through all the job rows, we will ignore the first one
-    # Since that row will have information of the table headers
-    
-    # Iterating through all the job rows
-    for row in job_rows[1:]:
-        # Creating a list to store the current job information
-        current_job_information = list()
-        
-        # Each row will hav 5 td's i.e. 5 table data values, each of them includes the following things
-        # First: Job title and job page link
-        # Second: Work Modes (Hybrid, On-site, etc.)
-        # Third: Work Location
-        # Fourth: Job Department
-        # Fifth: Job link again
-        # We can extract all the required information from the first 4 td's
-        table_data = row.find_all("td")
-        
-        # Iterating through the first 4 td's and extracting the required information
-        # Extracting the job title
-        job_title = table_data[0].text
-        
-        # Extracting the work model
-        work_model = table_data[1].text
-        
-        # Extracting the work location
-        job_location = table_data[2].text
-        
-        # Extracting the work department
-        job_department = table_data[3].text
-        
-        # Extracting the job link
-        job_link = table_data[0].find_all("a")[0]["href"]
-        # Adding the full job link to the extracted link
-        job_link = "https://racingcareers.mclaren.com" + job_link
-        
-        # Adding all the information in the current job information list
-        current_job_information.append(job_title)
-        current_job_information.append(work_model)
-        current_job_information.append(job_location)
-        current_job_information.append(job_department)
-        current_job_information.append(job_link)
-        
-        # Once all the information for the current job is extracted we will store it in the main information list
-        information.append(current_job_information)
-    
+
+    # Iterating through all the job pages
+    for link in job_pages_link.values():
+        # Getting the current job page's html code
+        response = requests.get(link, headers={"User-Agent": "Mozilla/5.0"}, verify=False)
+
+        # Storing the html code for the current page
+        soup = BeautifulSoup(response.text, "html.parser")
+
+        # Reaching the div class which has all the required job information
+        jobs_table = soup.find_all("div", attrs={"class": "attrax-list-widget__lists"})
+
+        # Insider the jobs_table there are multiple div which have 2 attributes
+        # class: "attrax-vacancy-tile" and data-jobid="<number>"
+        # We will us the 2 attributes to get details for each job (i.e. out job rows)
+        # Each of such div will become our job row and will have all the information we need
+        job_rows = jobs_table[0].find_all("div", attrs={"class": "attrax-vacancy-tile", "data-jobid": re.compile(r"\d+")})
+
+        # Iterating through all the job rows and extracting the required information
+        for row in job_rows:
+            # Creating a list to store the current job information
+            current_job_information = list()
+
+            # Extracting the job title
+            # Each row has a h3 whose text is the job title
+            job_title = row.find_all("h3", attrs={"class": "attrax-vacancy-tile__heading-container"})[0].text.strip()
+
+            # Extracting the job location
+            job_location_div = row.find_all("div", attrs={"class": "attrax-vacancy-tile__location-freetext"})[0]
+            job_location = job_location_div.find_all("p")[1].text.strip()
+
+            # Extracting the job salary
+            job_salary = row.find_all("p", attrs={"class": "attrax-vacancy-tile__salary-value"})[0].text.strip()
+
+            # Extracting the job type
+            job_type_di = row.find_all("div", attrs={"class": "attrax-vacancy-tile__option-type-of-employment-valueset"})[0]
+            job_type = job_type_di.find_all("p")[0].text.strip()
+
+            # Extracting the job experience level
+            job_experience_level_div = row.find_all("div", attrs={"class": "attrax-vacancy-tile__option-experience-level-valueset"})[0]
+            job_experience_level = job_experience_level_div.find_all("p")[0].text.strip()
+
+            # Extracting the job team name
+            job_team_name_div = row.find_all("div", attrs={"class": "attrax-vacancy-tile__option-department-valueset"})[0]
+            job_team = job_team_name_div.find_all("p")[0].text.strip()
+
+            # Extracting the job reference id
+            job_reference_id = row.find_all("p", attrs={"class": "attrax-vacancy-tile__reference-value"})[0].text.strip()
+
+            # Extracting the job expiry date
+            job_expiry_date = row.find_all("p", attrs={"class": "attrax-vacancy-tile__expiry-value"})[0].text.strip()
+
+            # Extracting the job id from the attribute
+            job_id = int(row["data-jobid"])
+
+            # Extracting the job link
+            job_link = row.find_all("a", attrs={"class": "attrax-vacancy-tile__learn-more"})[0]["href"]
+            job_link = "https://racingcareers.mclaren.com" + job_link
+
+            # Adding all the information in the current job information list
+            current_job_information.append(job_title)
+            current_job_information.append(job_location)
+            current_job_information.append(job_salary)
+            current_job_information.append(job_type)
+            current_job_information.append(job_experience_level)
+            current_job_information.append(job_team)
+            current_job_information.append(job_reference_id)
+            current_job_information.append(job_expiry_date)
+            current_job_information.append(job_id)
+            current_job_information.append(job_link)
+
+            # Once all the information for the current job is extracted we will store it in the main information list
+            information.append(current_job_information)
+
+
     # Returning back the job headers for mclaren along with all the extracted job information
-    return ["Job Title", "Work Model", "Location", "Department", "Link"], information
+    return ["Job Title", "Location", "Salary", "Job-Type", "Experience Level", "Team", "Reference-ID", "Expiry Date", "Job-ID", "Link"], information
 
 
 # Scrapper for ferrari

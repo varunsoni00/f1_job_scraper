@@ -38,7 +38,7 @@ teams = {"Mclaren": ["Lando Norris", "Oscar Piastri"],
          "Cadillac": []}
 
 # Defining the link to all the teams career pages
-f1_teams_job_portal = {"Mclaren": "https://racingcareers.mclaren.com/",
+f1_teams_job_portal = {"Mclaren": "https://racingcareers.mclaren.com/jobs?q=&options=&page=1",
                        "Ferrari": "https://jobs.ferrari.com/search/?createNewAlert=false&q=&options"
                                   "FacetsDD_country=&optionsFacetsDD_customfield1=",
                        "Mercedes": "https://www.mercedesamgf1.com/careers/vacancies",
@@ -132,11 +132,8 @@ for team, link in f1_teams_job_portal.items():
         
         # We will take this html code and pass it to the respective scrapper to extract the job information
         # This scrapper will return 2 things the columns for the current team along with list of information
-        try:
-            df_headers, current_team_openings = scrapper_functions[team](html_code)
-        except:
-            print("Error in extracting the job information for the team:", team)
-            continue
+
+        df_headers, current_team_openings = scrapper_functions[team](html_code)
 
         # Once we have the information headers and information for the current team we will create its df
         # And append the df into the f1_jobs list
