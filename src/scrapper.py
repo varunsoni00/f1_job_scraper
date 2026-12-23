@@ -1,9 +1,11 @@
 # Importing the required libraries
 import re
+import math
 import json
 import requests
 import dateparser
 from bs4 import BeautifulSoup
+from pandas._libs.tslibs import offsets
 
 
 # Creating the scrapping functions for all the teams
@@ -302,68 +304,120 @@ def mercedes(html):
 
 
 # Scrapper for red bull
-def red_bull_racing(html):
+def red_bull_racing(json_code):
     # Creating a list to store each job information
     # This will be a nested list
     # Where the multiple list inside the main list will represent information pertaining to each job role
     information = list()
-    
-    # The headers for the red bull racing team will  be fixed i.e. [Job Title, Work Model, Location, Category, Link]
-    # We will pass this directly in the return statement since its fixed and known to us
-    
-    # Storing the html code of for the current team
-    soup = BeautifulSoup(html, "html.parser")
-    
-    # All the jobs for the red bull team can be viewed on a single page
-    # It is a static website
-    # So reaching the div class which has all the required job information
-    # There is only 1 class with this name
-    jobs_class = soup.find_all("div", attrs={"class": re.compile(r"jobs_positions.*")})
-    
-    # Inside first job_class there are multiple <a> tags which withholds the individual job information
-    # So we will iterate through all the <a> and get all the jobs and its information
-    job_rows = jobs_class[0].find_all("a")
-    
-    # Now iterating through each job in the job row and extracting the required information
-    for job in job_rows:
-        # Creating a list to store the current job information
-        current_job_information = list()
-        
-        # Job is the <a> tag the href part in this has out job link
-        # Further inside each job the information which we need is spilt into different cosmos tags
-        # There are 3 <cosmos-text> inside the <a>
-        # The 1st has the job_category/department
-        # The 2nd has the work model information
-        # The 3rd has the job location
-        # Then there is 1 cosmos-title which has the job title information
-        
-        # Extracting the job link
-        job_link = job["href"]
-        
-        # Extracting the job_category
-        job_category = job.find_all("cosmos-text")[0].text
-        
-        # Extracting the work_model
-        work_model = job.find_all("cosmos-text")[1].text
-        
-        # Extracting the job_location
-        job_location = job.find_all("cosmos-text")[2].text
-        
-        # Extracting the job_title
-        job_title = job.find_all("cosmos-title")[0].text
-        
-        # Adding all the information in the current job information list
-        current_job_information.append(job_title)
-        current_job_information.append(work_model)
-        current_job_information.append(job_location)
-        current_job_information.append(job_category)
-        current_job_information.append(job_link)
-        
-        # Once all the information for the current job is extracted we will store it in the main information list
-        information.append(current_job_information)
-    
-    # Returning back the job headers for mclaren along with all the extracted job information
-    return ["Job Title", "Work Model", "Location", "Category", "Link"], information
+
+    # We will not use the html code to extract information since it is a dynamic page not a static one
+    # Each time the page is loaded through a js script code the job information is passed to the website
+    # The information that is passed is a json file which has by default 25 job information
+    # It also has the maximum count of jobs in red_bull_racing, so we will extract the maximum count
+    # Take that number and modify the default link to give all the jobs
+    # That we can extract all the jobs from the jso file
+    # So first we will load the default json
+
+    # Taking the extracted json code and converting it into a dictionary
+    json_dictionary = json.loads(json_code)
+
+    # Getting the maximum jobs on the portal
+    # In the json_dictionary count of maximum jobs in redbull racing is stored in [items][0][TotalJobsCount] key
+    red_bull_racing_job_count = json_dictionary["items"][0]["TotalJobsCount"]
+
+    # Since the maximum default count is 25 in one json, we will respect that
+    # Divide the total number of counts by 25 and do that many iterations to get all the jobs
+    total_iterations = math.ceil(red_bull_racing_job_count / 25)
+
+    # Now the like to the json is
+    # https://iagtme.fa.ocs.oraclecloud.com/hcmRestApi/resources/latest/
+    # recruitingCEJobRequisitions?onlyData=true&expand=requisitionList.
+    # workLocation,requisitionList.otherWorkLocations,requisitionList.
+    # secondaryLocations,flexFieldsFacet.values,requisitionList.
+    # requisitionFlexFields&finder=findReqs;siteNumber=CX_2,
+    # facetsList=WORK_LOCATIONS%3BWORKPLACE_TYPES%3BTITLES%
+    # 3BCATEGORIES%3BORGANIZATIONS%3BPOSTING_DATES%3BFLEX_FIELDS%3BLOCATIONS,
+    # limit=25,sortBy=POSTING_DATES_DESC,offset=0
+    # Offset by default is 0 which will give you the first 25 jobs (1 to 25 as per the limit)
+    # As we keep on increase the offset by 25 we will get the next 25 jobs (26 to 50 as per the limit) and so on
+    # This way in each loop we will keep increasing the offset by 25 and get all the jobs from the json file
+
+    # Creating the loop to iterate through all the jobs and extract the required information
+    for i in range(total_iterations):
+        # Calculation the current offset
+        offset = i * 25
+
+        # Generating the link using the offset
+        link = ("https://iagtme.fa.ocs.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions?onlyData"
+                "=true&expand=requisitionList.workLocation,requisitionList.otherWorkLocations,"
+                "requisitionList.secondaryLocations,flexFieldsFacet.values,"
+                "requisitionList.requisitionFlexFields&finder=findReqs;siteNumber=CX_2,"
+                "facetsList=WORK_LOCATIONS%3BWORKPLACE_TYPES%3BTITLES%3BCATEGORIES%3BORGANIZATIONS%3BPOSTING_DATES"
+                "%3BFLEX_FIELDS%3BLOCATIONS,limit=25,sortBy=POSTING_DATES_DESC,offset={0}").format(offset)
+
+        # Getting the json code for the current offset
+        response = requests.get(link, verify=False)
+        json_dictionary = json.loads(response.text)
+
+        # Iterating through all the jobs in the current json and extracting information
+        for jobs in json_dictionary["items"][0]["requisitionList"]:
+            # Creating a list to store the current job information
+            current_job_information = list()
+
+            # The headers for the redbull team will be fixed i.e. [Job Title, Job ID, Job Post Date, Deadline,
+            # Hot Job Flag, Trending Flag, Be First to Apply Flag, Department, Location, Link]
+
+            # Extracting the jon_title
+            job_title = jobs["Title"]
+
+            # Extracting the job_id
+            job_id = int(jobs["Id"])
+
+            # Extracting the job_post_date
+            job_post_date = jobs["PostedDate"]
+
+            # Extracting the job_deadline
+            job_deadline = jobs["PostingEndDate"]
+
+            # Extracting the hot_job_flag
+            hot_job_flag = jobs["HotJobFlag"]
+
+            # Extracting the trending_flag
+            trending_flag = jobs["TrendingFlag"]
+
+            # Extracting the be_first_to_apply_flag
+            be_first_to_apply_flag = jobs["BeFirstToApplyFlag"]
+
+            # Extracting the job_department
+            job_department = jobs["Department"]
+
+            # Extracting the job_location
+            job_location = jobs["PrimaryLocation"]
+
+            # Extracting the job_link
+            # The json does not consist of the job link, but we can create it using the job_id
+            # All the jobs have a common link with the job_id at the end of it
+            job_link = ("https://iagtme.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2/jobs/preview/{"
+                        "0}").format(job_id)
+
+            # Adding all the information in the current job information list
+            current_job_information.append(job_title)
+            current_job_information.append(job_id)
+            current_job_information.append(job_post_date)
+            current_job_information.append(job_deadline)
+            current_job_information.append(hot_job_flag)
+            current_job_information.append(trending_flag)
+            current_job_information.append(be_first_to_apply_flag)
+            current_job_information.append(job_department)
+            current_job_information.append(job_location)
+            current_job_information.append(job_link)
+
+            # Once all the information for the current job is extracted we will store it in the main information list
+            information.append(current_job_information)
+
+    # Returning back the job headers for redbull along with all the extracted job information
+    return ["Job Title", "Job ID", "Job Post Date", "Deadline", "Hot Job Flag", "Trending Flag",
+            "Be First to Apply Flag", "Department", "Location", "Link"], information
 
 
 # Scrapper for williams
@@ -479,8 +533,7 @@ def aston_martin(html):
     # Then we will iterate through each page link and get all the jobs
     
     # Going to the job section html code on the page
-    job_section = source_page_html.find_all("section", attrs={"class": re.compile(".*job-listing.*"),
-                                                              "audience": "public"})
+    job_section = source_page_html.find_all("section", attrs={"class": re.compile(".*job-listing.*")})
     
     # Extracting all the job pages and link
     # The count of pages are a part of ordered list within the job posting section
@@ -518,8 +571,7 @@ def aston_martin(html):
         soup = BeautifulSoup(response.text, "html.parser")
         
         # Going to the job section html code on the page
-        job_section = soup.find_all("section", attrs={"class": re.compile(".*job-listing.*"),
-                                                      "audience": "public"})
+        job_section = soup.find_all("section", attrs={"class": re.compile(".*job-listing.*")})
         
         # Inside the job section there is 1 unordered list which has list items as all the job rows
         job_unordered_list = job_section[0].find_all("ul")

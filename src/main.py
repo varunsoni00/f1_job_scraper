@@ -42,7 +42,14 @@ f1_teams_job_portal = {"Mclaren": "https://racingcareers.mclaren.com/jobs?q=&opt
                        "Ferrari": "https://jobs.ferrari.com/search/?createNewAlert=false&q=&options"
                                   "FacetsDD_country=&optionsFacetsDD_customfield1=",
                        "Mercedes": "https://www.mercedesamgf1.com/careers/vacancies",
-                       "Red Bull Racing": "https://www.redbullracing.com/int-en/careers",
+                       "Red Bull Racing": "https://iagtme.fa.ocs.oraclecloud.com/hcmRestApi/resources/latest"
+                                          "/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList"
+                                          ".workLocation,requisitionList.otherWorkLocations,"
+                                          "requisitionList.secondaryLocations,flexFieldsFacet.values,"
+                                          "requisitionList.requisitionFlexFields&finder=findReqs;siteNumber=CX_2,"
+                                          "facetsList=WORK_LOCATIONS%3BWORKPLACE_TYPES%3BTITLES%3BCATEGORIES"
+                                          "%3BORGANIZATIONS%3BPOSTING_DATES%3BFLEX_FIELDS%3BLOCATIONS,limit=25,"
+                                          "sortBy=POSTING_DATES_DESC",
                        "Williams": "https://careers.williamsf1.com/jobs",
                        "Aston Martin": "https://www.astonmartinf1.com/en-GB/careers",
                        "Kick Sauber": "https://www.sauber-group.com/corporate/careers",
@@ -178,5 +185,3 @@ with pd.ExcelWriter(os.path.join(output_dir, "F1_Jobs.xlsx"), engine="xlsxwriter
 end_time = time.time()
 run_time = end_time - start_time
 print("\nRuntime {:6F} seconds".format(run_time))
-
-
