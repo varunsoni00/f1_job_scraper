@@ -683,6 +683,11 @@ def kick_sauber(html):
     return ["Job Title", "Link"], information
 
 
+# Scraper for audi
+def audi(html):
+    return
+
+
 # Scrapper for racing bulls
 def racing_bulls(json_code):
     # Creating a list to store each job information
@@ -753,7 +758,7 @@ def racing_bulls(json_code):
         # Extracting the job category
         # If there is f1 in the job_title then it mean it is a f1 job
         # Else it is some other business job
-        if "F1" in job_title:
+        if "F1" in job_title or "f1" in job_title:
             job_category = "F1"
         else:
             job_category = "Others"
@@ -766,7 +771,9 @@ def racing_bulls(json_code):
 
         # Extracting the work location
         # It is in formation city,state, country, region
-        job_location = row["locationText"]
+        job_location = (str(row["location"]["city"]) + "," +
+                        str(row["location"]["state"]) + "," +
+                        str(row["location"]["country"]))
 
         # Extracting the work department
         # It is a nested dictionary

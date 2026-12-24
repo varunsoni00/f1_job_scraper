@@ -9,7 +9,7 @@ import pandas as pd
 from pathlib import Path
 from pandas.io.formats import excel
 from scrapper import (mclaren, ferrari, mercedes, red_bull_racing, williams,
-                      aston_martin, kick_sauber, racing_bulls, hass, alpine, cadillac)
+                      aston_martin, audi, racing_bulls, hass, alpine, cadillac)
 
 
 # Calculating the runtime of the code
@@ -52,7 +52,7 @@ f1_teams_job_portal = {"Mclaren": "https://racingcareers.mclaren.com/jobs?q=&opt
                                           "sortBy=POSTING_DATES_DESC",
                        "Williams": "https://careers.williamsf1.com/jobs",
                        "Aston Martin": "https://www.astonmartinf1.com/en-GB/careers",
-                       "Kick Sauber": "https://www.sauber-group.com/corporate/careers",
+                       "Audi": "https://www.audif1.com/en/careers",
                        "Racing Bulls": "https://jobs.redbull.com/api/search?pageSize=10&locale=en&country=int",
                        "Hass": "https://haasf1team.bamboohr.com/careers/list",
                        "Alpine": "https://alliancewd.wd3.myworkdayjobs.com/wday/cxs/alliancewd/alpine-racing-careers/"
@@ -67,7 +67,7 @@ scrapper_functions = {"Mclaren": mclaren,
                       "Red Bull Racing": red_bull_racing,
                       "Williams": williams,
                       "Aston Martin": aston_martin,
-                      "Kick Sauber": kick_sauber,
+                      "Audi": audi,
                       "Racing Bulls": racing_bulls,
                       "Hass": hass,
                       "Alpine": alpine,
@@ -102,9 +102,8 @@ pretty_print("Extracting F1 Jobs")
 # Iterating through all the teams and extracting the job information from their respective website using their scrapper
 for team, link in f1_teams_job_portal.items():
 
-    # Ignoring the Kick-Sauber team as their website has been taken down
-    # This team will convert into Audi in 2026
-    if team == "Kick Sauber":
+    # Ignoring the Audi team as its scraper has is pending to be built
+    if team in ["Cadillac", "Audi"]:
         continue
 
     # Printing the current team name to let the user know
